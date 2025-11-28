@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>刺蝟食物分類遊戲</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FFF3E0;
+            --panel-bg: #FFFFFF;
+            --primary-text: #5D4037;
+            --eat-color: #4CAF50;
+            --no-eat-color: #F44336;
+            --border-color: #8D6E63;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url('hedgehog_background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: var(--primary-text);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header - Title */
+        header {
+            text-align: center;
+            padding: 1.5rem;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-text);
+            flex-shrink: 0;
+        }
+
+        /* Main Container - 3 sections */
+        #game-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0 2rem 1rem 2rem;
+            gap: 1rem;
+            overflow: hidden;
+        }
+
+        /* Top Section - Two Drop Zones */
+        .zones-container {
+            flex: 3;
+            display: flex;
+            gap: 2rem;
+            min-height: 0;
+        }
+
+        .zone {
+            flex: 1;
+            border: 3px dashed #8B6F47;
+            border-radius: 20px;
+            background-color: rgba(255, 255, 255, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 2rem;
+            position: relative;
+            transition: background-color 0.3s, transform 0.2s, border-color 0.3s;
+            filter: url(#squiggly);
+        }
+
+        .zone.highlight {
+            transform: scale(1.02);
+            border-color: #8B6F47;
+        }
+
+        #zone-eat.highlight {
+            background-color: rgba(76, 175, 80, 0.5);
+        }
+
+        #zone-no-eat.highlight {
+            background-color: rgba(244, 67, 54, 0.5);
+        }
+
+        .zone-label {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #5D4037;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', cursive;
+            letter-spacing: 0.1em;
+            transform: rotate(-2deg);
+            text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.5);
+        }
+
+        .zone-content {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            justify-content: center;
+            gap: 0.8rem;
+            overflow-y: auto;
+        }
+
+        .mini-card {
+            width: 140px;
+            height: 180px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .mini-card img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            margin-bottom: 0.5rem;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Bottom Section - Hedgehog + Instruction + Cards */
+        .bottom-section {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 1rem 0;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 1rem 1.5rem;
+        }
+
+        .hedgehog-icon {
+            flex-shrink: 0;
+            width: 120px;
+            height: 120px;
+        }
+
+        .hedgehog-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .instruction-text {
+            flex-shrink: 0;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary-text);
+            white-space: nowrap;
+        }
+
+        #card-list {
+            flex: 1;
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.5rem 0;
+        }
+
+        .card {
+            flex-shrink: 0;
+            width: 90px;
+            height: 120px;
+            background-color: rgba(230, 230, 230, 0.9);
+            border-radius: 12px;
+            border: 3px solid #999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+            box-shadow: 0 4px 0 #777;
+            transition: transform 0.1s;
+            touch-action: none;
+        }
+
+        .card:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #777;
+        }
+
+        .card.dragging-original {
+            opacity: 0.3;
+        }
+
+        .card-emoji {
+            font-size: 2.5rem;
+            margin-bottom: 0.3rem;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 50px;
+        }
+
+        .card-emoji img {
+            max-width: 80%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .card-name {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--primary-text);
+            pointer-events: none;
+            text-align: center;
+            padding: 0 0.2rem;
+        }
+
+        /* Drag Proxy */
+        .drag-proxy {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            width: 90px;
+            height: 120px;
+            background-color: rgba(230, 230, 230, 0.9);
+            border-radius: 12px;
+            border: 3px solid #999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            transform-origin: center center;
+        }
+
+        .drag-proxy.error {
+            background-color: #FFCCBC;
+            border-color: #F44336;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-10px);
+            }
+
+            75% {
+                transform: translateX(10px);
+            }
+        }
+
+        /* Modal */
+        #modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        #modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 90%;
+            width: 600px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-text);
+            margin-bottom: 1.5rem;
+        }
+
+        .summary-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .summary-col {
+            flex: 1;
+            background-color: #F5F5F5;
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .summary-header {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .summary-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .summary-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            background-color: var(--eat-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            align-self: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header {
+                font-size: 1.8rem;
+                padding: 1rem;
+            }
+
+            .zones-container {
+                flex-direction: column;
+            }
+
+            .bottom-section {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .hedgehog-icon {
+                width: 80px;
+                height: 80px;
+            }
+
+            .instruction-text {
+                font-size: 1rem;
+                white-space: normal;
+                text-align: center;
+            }
+
+            #card-list {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        幫刺蝟挑食物
+    </header>
+
+    <!-- SVG Filter for Squiggly Border -->
+    <svg style="position: absolute; width: 0; height: 0;">
+        <defs>
+            <filter id="squiggly">
+                <feTurbulence baseFrequency="0.02" numOctaves="3" result="noise" seed="2" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" />
+            </filter>
+        </defs>
+    </svg>
+
+    <div id="game-container">
+        <!-- Top: Two Drop Zones -->
+        <div class="zones-container">
+            <div class="zone" id="zone-eat">
+                <div class="zone-label">可以吃</div>
+                <div class="zone-content" id="content-eat"></div>
+            </div>
+            <div class="zone" id="zone-no-eat">
+                <div class="zone-label">不可以吃</div>
+                <div class="zone-content" id="content-no-eat"></div>
+            </div>
+        </div>
+
+        <!-- Bottom: Hedgehog + Instruction + Cards -->
+        <div class="bottom-section">
+            <div class="hedgehog-icon">
+                <img src="hedgehog_character.png" alt="刺蝟">
+            </div>
+            <div class="instruction-text">
+                請選分類刺蝟可以吃與不可以吃的食物
+            </div>
+            <div id="card-list">
+                <!-- Cards injected here -->
+            </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div class="modal-content">
+            <div class="modal-title">🎉 恭喜！你幫刺蝟選出了正確的食物～</div>
+
+            <div class="summary-container">
+                <div class="summary-col">
+                    <div class="summary-header" style="color: var(--eat-color)">✅ 可以吃</div>
+                    <div class="summary-list" id="summary-eat"></div>
+                </div>
+                <div class="summary-col">
+                    <div class="summary-header" style="color: var(--no-eat-color)">❌ 不能吃</div>
+                    <div class="summary-list" id="summary-no-eat"></div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="initGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        const foods = [
+            { emoji: "🍎", name: "蘋果", canEat: true },
+            { emoji: "🍐", name: "梨子", canEat: true },
+            { emoji: "🍌", name: "香蕉", canEat: true },
+            { emoji: "🍉", name: "西瓜", canEat: true },
+            { emoji: "🍓", name: "草莓", canEat: true },
+            { emoji: "🥕", name: "胡蘿蔔", canEat: true },
+            { emoji: "🥬", name: "青菜", canEat: true },
+            { emoji: "🎃", name: "南瓜", canEat: true },
+            { emoji: "🥒", name: "小黃瓜", canEat: true },
+            { emoji: "🥩", name: "煮熟的肉", canEat: true },
+            { emoji: "🍗", name: "煮熟雞肉", canEat: true },
+            { emoji: "🥚", name: "煮熟的蛋", canEat: true },
+
+            { emoji: "🍇", name: "葡萄", canEat: false },
+            { emoji: "🥑", name: "酪梨", canEat: false },
+            { image: "green_tomato.png", name: "綠色番茄", canEat: false },
+            { emoji: "🧅", name: "洋蔥", canEat: false },
+            { emoji: "🧄", name: "大蒜", canEat: false },
+            { emoji: "🥔", name: "生馬鈴薯", canEat: false },
+            { emoji: "🍫", name: "巧克力", canEat: false },
+            { emoji: "🍬", name: "糖果", canEat: false },
+            { emoji: "🥛", name: "牛奶", canEat: false },
+            { emoji: "🧀", name: "起司", canEat: false },
+            { emoji: "🍦", name: "冰淇淋", canEat: false },
+            { emoji: "🍪", name: "餅乾", canEat: false },
+            { emoji: "🍞", name: "麵包", canEat: false },
+            { emoji: "🍄", name: "生香菇", canEat: false },
+            { emoji: "🌶️", name: "辣椒", canEat: false }
+        ];
+
+        let currentCards = [];
+        let sortedItems = { eat: [], noEat: [] };
+
+        const cardList = document.getElementById('card-list');
+        const modal = document.getElementById('modal');
+        const zoneEat = document.getElementById('zone-eat');
+        const zoneNoEat = document.getElementById('zone-no-eat');
+        const contentEat = document.getElementById('content-eat');
+        const contentNoEat = document.getElementById('content-no-eat');
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            cardList.innerHTML = '';
+            contentEat.innerHTML = '';
+            contentNoEat.innerHTML = '';
+            sortedItems = { eat: [], noEat: [] };
+
+            const shuffledFoods = shuffle([...foods]);
+            currentCards = shuffledFoods.slice(0, 10);
+
+            modal.classList.remove('show');
+
+            currentCards.forEach((food, index) => {
+                createCard(food, index);
+            });
+        }
+
+        function createCard(food, index) {
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            let contentHtml = '';
+            if (food.image) {
+                contentHtml = `<div class="card-emoji"><img src="${food.image}" alt="${food.name}"></div>`;
+            } else {
+                contentHtml = `<div class="card-emoji">${food.emoji}</div>`;
+            }
+
+            card.innerHTML = `
+            ${contentHtml}
+            <div class="card-name">${food.name}</div>
+        `;
+
+            card.dataset.canEat = food.canEat;
+            card.dataset.name = food.name;
+            card.dataset.emoji = food.emoji || '';
+            card.dataset.image = food.image || '';
+
+            makeDraggable(card);
+            cardList.appendChild(card);
+        }
+
+        function makeDraggable(card) {
+            card.addEventListener('pointerdown', startDrag);
+
+            function startDrag(e) {
+                e.preventDefault();
+
+                // Create proxy
+                const rect = card.getBoundingClientRect();
+                const proxy = card.cloneNode(true);
+                proxy.classList.add('drag-proxy');
+                proxy.style.width = `${rect.width}px`;
+                proxy.style.height = `${rect.height}px`;
+                proxy.style.left = `${rect.left}px`;
+                proxy.style.top = `${rect.top}px`;
+
+                document.body.appendChild(proxy);
+
+                // Hide original
+                card.classList.add('dragging-original');
+
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const startLeft = rect.left;
+                const startTop = rect.top;
+
+                function onDrag(e) {
+                    const dx = e.clientX - startX;
+                    const dy = e.clientY - startY;
+                    proxy.style.transform = `translate(${dx}px, ${dy}px)`;
+
+                    // Check hover
+                    const proxyRect = proxy.getBoundingClientRect();
+                    checkHover(proxyRect);
+                }
+
+                function endDrag(e) {
+                    document.removeEventListener('pointermove', onDrag);
+                    document.removeEventListener('pointerup', endDrag);
+
+                    const proxyRect = proxy.getBoundingClientRect();
+                    const dropTarget = checkDrop(proxyRect);
+
+                    if (dropTarget) {
+                        handleDrop(card, proxy, dropTarget);
+                    } else {
+                        // Animate back
+                        proxy.style.transition = 'transform 0.3s';
+                        proxy.style.transform = 'translate(0, 0)';
+                        setTimeout(() => {
+                            proxy.remove();
+                            card.classList.remove('dragging-original');
+                        }, 300);
+                    }
+
+                    zoneEat.classList.remove('highlight');
+                    zoneNoEat.classList.remove('highlight');
+                }
+
+                document.addEventListener('pointermove', onDrag);
+                document.addEventListener('pointerup', endDrag);
+            }
+        }
+
+        function checkHover(rect) {
+            const eatRect = zoneEat.getBoundingClientRect();
+            const noEatRect = zoneNoEat.getBoundingClientRect();
+
+            zoneEat.classList.toggle('highlight', isOver(rect, eatRect));
+            zoneNoEat.classList.toggle('highlight', isOver(rect, noEatRect));
+        }
+
+        function checkDrop(rect) {
+            const eatRect = zoneEat.getBoundingClientRect();
+            const noEatRect = zoneNoEat.getBoundingClientRect();
+
+            if (isOver(rect, eatRect)) return 'eat';
+            if (isOver(rect, noEatRect)) return 'no-eat';
+            return null;
+        }
+
+        function isOver(rect1, rect2) {
+            const centerX = rect1.left + rect1.width / 2;
+            const centerY = rect1.top + rect1.height / 2;
+            return centerX >= rect2.left && centerX <= rect2.right &&
+                centerY >= rect2.top && centerY <= rect2.bottom;
+        }
+
+        function handleDrop(originalCard, proxy, targetType) {
+            const canEat = originalCard.dataset.canEat === 'true';
+            const isCorrect = (targetType === 'eat' && canEat) || (targetType === 'no-eat' && !canEat);
+
+            if (isCorrect) {
+                // Success
+                proxy.style.transition = 'transform 0.2s, opacity 0.2s';
+                proxy.style.transform += ' scale(0.1)';
+                proxy.style.opacity = '0';
+
+                // Add to zone visually
+                addToZone(originalCard, targetType);
+
+                // Track for summary
+                const itemData = {
+                    name: originalCard.dataset.name,
+                    emoji: originalCard.dataset.emoji,
+                    image: originalCard.dataset.image
+                };
+                if (canEat) sortedItems.eat.push(itemData);
+                else sortedItems.noEat.push(itemData);
+
+                setTimeout(() => {
+                    proxy.remove();
+                    originalCard.remove();
+                    checkWin();
+                }, 200);
+            } else {
+                // Error
+                proxy.classList.add('error');
+                setTimeout(() => {
+                    proxy.style.transition = 'transform 0.3s';
+                    proxy.style.transform = 'translate(0, 0)';
+                    setTimeout(() => {
+                        proxy.remove();
+                        originalCard.classList.remove('dragging-original');
+                    }, 300);
+                }, 500);
+            }
+        }
+
+        function addToZone(card, type) {
+            const mini = document.createElement('div');
+            mini.className = 'mini-card';
+
+            let contentHtml = '';
+            if (card.dataset.image) {
+                contentHtml = `<img src="${card.dataset.image}">`;
+            } else {
+                contentHtml = `<div style="font-size: 4rem">${card.dataset.emoji}</div>`;
+            }
+
+            mini.innerHTML = `
+            ${contentHtml}
+            <div>${card.dataset.name}</div>
+        `;
+
+            if (type === 'eat') contentEat.appendChild(mini);
+            else contentNoEat.appendChild(mini);
+        }
+
+        function checkWin() {
+            if (cardList.children.length === 0) {
+                showWin();
+            }
+        }
+
+        function showWin() {
+            // Populate summary
+            const summaryEat = document.getElementById('summary-eat');
+            const summaryNoEat = document.getElementById('summary-no-eat');
+
+            summaryEat.innerHTML = sortedItems.eat.map(item => `
+            <div class="summary-item">
+                ${item.image ? `<img src="${item.image}" style="width:20px">` : `<span>${item.emoji}</span>`}
+                <span>${item.name}</span>
+            </div>
+        `).join('');
+
+            summaryNoEat.innerHTML = sortedItems.noEat.map(item => `
+            <div class="summary-item">
+                ${item.image ? `<img src="${item.image}" style="width:20px">` : `<span>${item.emoji}</span>`}
+                <span>${item.name}</span>
+            </div>
+        `).join('');
+
+            modal.classList.add('show');
+        }
+
+        window.addEventListener('load', initGame);
+
+    </script>
+</body>
+
+</html>
